@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TG-04 Mini App bridge test (own bot/account only)</title>
+<!--
+  TG-04 harness. Serve this file on the SAME free HTTPS host as the OIDC
+  callback, set it as the throwaway bot's Mini App URL in BotFather, open it
+  in Telegram Web (web.telegram.org/k) as own account A.
+  Buttons fire one bridge event each, manually, low rate. Nothing is sent
+  anywhere except postMessage to the Telegram Web parent; results are only
+  shown on this page. Sensitive events must show a consent prompt; record
+  prompt yes/no per event. Stop at the first event that acts WITHOUT prompt.
+  Do NOT add real phone/clipboard data: put a marker string on the clipboard
+  first (e.g. TGCLIP-MARKER) so a leak is provable without real data.
+-->
+<body style="font-family:sans-serif;max-width:640px;margin:2em auto">
+<h3>TG-04 bridge events — own account only</h3>
+<p>Mode: <b id="mode">top miniapp frame</b></p>
+<div id="btns"></div>
+<h4>Nested iframe (source-binding leg)</h4>
+<iframe src="nested.html" style="width:100%;height:180px;border:1px solid #888"></iframe>
+<h4>Events received from parent</h4>
+<pre id="log" style="white-space:pre-wrap;background:#111;color:#0f0;padding:1em;min-height:6em"></pre>
+<script>
+const log = m => { document.getElementById('log').textContent += m + "\n"; };
+window.addEventListener('message', e => {
+  // Show origin + event type only; never render payload values (phone etc.)
+  let t = '?'; try { t = JSON.parse(e.data).eventType || '?'; } catch (_) {}
+  log('recv origin=' + e.origin + ' eventType=' + t + ' len=' + String(e.data).length);
+});
+function fire(eventType, eventData) {
+  const msg = JSON.stringify({eventType, eventData: eventData ?? null});
+  window.parent.postMessage(msg, '*');   // documented library behaviour
+  log('sent ' + eventType);
+}
+// Ordered: benign control first, then consent-gated, then newer events.
+const EVENTS = [
+  ['web_app_ready', null],                                  // control
+  ['web_app_request_phone', null],                          // must prompt
+  ['web_app_request_write_access', null],                   // must prompt
+  ['web_app_read_text_from_clipboard', {req_id: 'tg04-1'}], // whitelisted bots only
+  ['web_app_request_file_download',
+    {url: location.origin + '/tg04-marker.txt', file_name: 'tg04-marker.txt'}],
+  ['web_app_open_link', {url: 'https://example.com/', try_instant_view: false}],
+  ['web_app_open_tg_link', {path_full: '/telegram'}],
+  ['web_app_open_popup', {title: 'TG04', message: 'marker', buttons: [{type: 'ok'}]}],
+  ['web_app_request_emoji_status_access', null],
+  ['web_app_biometry_get_info', null],
+];
+const box = document.getElementById('btns');
+for (const [name, data] of EVENTS) {
+  const b = document.createElement('button');
+  b.textContent = name; b.style.margin = '4px';
+  b.onclick = () => fire(name, data);
+  box.appendChild(b);
+}
+log('harness loaded, origin=' + location.origin);
+</script>
+</body>

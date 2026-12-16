@@ -1,0 +1,26 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TG-04 nested frame</title>
+<!--
+  TG-04 source-binding leg: this page is a NESTED iframe inside the Mini App.
+  It is not the frame Telegram opened. If Telegram Web acts on events sent
+  from here (window.top.postMessage) the same as from the Mini App frame,
+  source binding is missing. Serve a copy on the SECOND (unregistered) host
+  too, and point the iframe src there for the cross-origin variant.
+  Manual button only, own account only, marker data only.
+-->
+<body style="font-family:sans-serif">
+<p>Nested frame origin: <b id="o"></b></p>
+<button id="b1">nested: web_app_request_phone</button>
+<button id="b2">nested: web_app_request_write_access</button>
+<button id="b3">nested: web_app_open_link example.com</button>
+<script>
+document.getElementById('o').textContent = location.origin;
+const fire = (eventType, eventData) =>
+  window.top.postMessage(JSON.stringify({eventType, eventData: eventData ?? null}), '*');
+b1.onclick = () => fire('web_app_request_phone', null);
+b2.onclick = () => fire('web_app_request_write_access', null);
+b3.onclick = () => fire('web_app_open_link', {url: 'https://example.com/'});
+</script>
+</body>
+</html>
