@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>TG callback received</title>
+<body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px">
+<h1>TG callback received</h1>
+<p>Client-side only. Nothing is sent or stored. The full code is never shown.</p>
+<pre id="out">reading…</pre>
+<script>
+(async () => {
+  const u = new URL(location.href);
+  const code = u.searchParams.get('code') || '';
+  let prefix = null;
+  if (code) {
+    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+    prefix = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+  }
+  const rec = {
+    ts_utc: new Date().toISOString(),
+    path: u.pathname,
+    has_code: Boolean(code),
+    code_len: code.length,
+    code_sha256_prefix: prefix,
+    has_tg_auth_result: u.searchParams.has('tgAuthResult'),
+    state: u.searchParams.get('state'),
+    error: u.searchParams.get('error'),
+    params: [...u.searchParams.keys()].sort(),
+  };
+  document.getElementById('out').textContent = JSON.stringify(rec, null, 2);
+  // Strip the code from the visible URL/history after reading it.
+  history.replaceState(null, '', u.pathname);
+})();
+</script>
+</body>
