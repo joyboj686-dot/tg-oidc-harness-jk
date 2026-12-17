@@ -42,6 +42,11 @@ const EVENTS = [
     {url: location.origin + '/tg04-marker.txt', file_name: 'tg04-marker.txt'}],
   ['web_app_open_link', {url: 'https://example.com/', try_instant_view: false}],
   ['web_app_open_tg_link', {path_full: '/telegram'}],
+  ['TG05 javascript', {url: "javascript:document.title='TG05JS'"}],
+  ['TG05 data', {url: 'data:text/html,<title>TG05DATA</title>TG05'}],
+  ['TG05 tg', {url: 'tg://resolve?domain=telegram'}],
+  ['TG05 intent', {url: 'intent://example.com#Intent;scheme=https;end'}],
+  ['TG05 file', {url: 'file:///etc/hostname'}],
   ['web_app_open_popup', {title: 'TG04', message: 'marker', buttons: [{type: 'ok'}]}],
   ['web_app_request_emoji_status_access', null],
   ['web_app_biometry_get_info', null],
@@ -50,7 +55,7 @@ const box = document.getElementById('btns');
 for (const [name, data] of EVENTS) {
   const b = document.createElement('button');
   b.textContent = name; b.style.margin = '4px';
-  b.onclick = () => fire(name, data);
+  b.onclick = () => fire(name.startsWith('TG05') ? 'web_app_open_link' : name, data);
   box.appendChild(b);
 }
 log('harness loaded, origin=' + location.origin);
